@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蔥抓餅每日記帳系統</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAF6F0;
+      --card: #FFFDF9;
+      --border: #E8DEC8;
+      --border-strong: #DFD3BC;
+      --text: #3E2B14;
+      --heading: #5A3E1B;
+      --muted: #7A6952;
+      --amber: #D99B26;
+      --amber-dark: #B98016;
+      --orange: #C86D2D;
+      --green: #4E7D4A;
+      --green-bg: #E6F4E6;
+      --soft: #F4EFE6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px 14px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--heading);
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(90, 62, 27, 0.05);
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--heading);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #F1ECE1;
+      color: #6E5D47;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 6px;
+    }
+
+    input[type="date"],
+    input[type="url"],
+    input[type="number"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--amber);
+      background: #FFFFFF;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 12px; }
+
+    .parsed-preview {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .chip {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      color: var(--heading);
+      font-weight: 600;
+    }
+
+    .merge-notice {
+      background: #FEF6E4;
+      border: 1.5px solid #E5B95C;
+      color: #7A4B00;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.05s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--amber);
+      color: #FFFFFF;
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 16px;
+    }
+
+    .btn-primary:hover { background: var(--amber-dark); }
+
+    .btn-secondary {
+      background: #FFFFFF;
+      color: var(--green);
+      border: 1.5px solid var(--green);
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--heading);
+      border: 1.5px solid var(--border-strong);
+    }
+
+    .btn-danger {
+      background: #FFF5F5;
+      color: #A62B2B;
+      border: 1px solid #E5B5B5;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    .btn-small {
+      padding: 7px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .income-color { color: var(--green); }
+    .expense-color { color: var(--orange); }
+
+    .chart-wrap {
+      position: relative;
+      height: 250px;
+      margin-top: 8px;
+    }
+
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .record-date {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--heading);
+    }
+
+    .record-amounts {
+      display: flex;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .record-detail {
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .record-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .status-text {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row-flex {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-flex > input { flex: 1; min-width: 200px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>蔥抓餅每日記帳</h1>
+        <p class="subtitle">收攤快速輸入 · 同日自動合併 · 支援 Google 試算表同步</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-outline btn-small" onclick="exportCSV()">匯出 CSV</button>
+        <button type="button" class="btn btn-danger" onclick="clearAllRecords()">清除全部</button>
+      </div>
+    </header>
+
+    <!-- GAS 網址設定與同步狀態 -->
+    <section class="card" id="gas-sync-panel">
+      <div class="card-title">
+        <span>Google 試算表雲端同步</span>
+        <span id="gas-status-badge" class="badge">尚未設定網址（僅存本機）</span>
+      </div>
+      <div class="row-flex">
+        <input
+          id="gas-url-input"
+          type="url"
+          placeholder="貼上 https://script.google.com/macros/s/.../exec"
+        />
+        <button type="button" class="btn btn-secondary btn-small" onclick="handleSaveGasUrl()">儲存網址</button>
+        <button type="button" class="btn btn-outline btn-small" onclick="handlePullFromSheet()">讀取試算表</button>
+      </div>
+      <p id="gas-status-detail" class="status-text">
+        設定完成後，每次按儲存都會同步寫入試算表「每日記帳」分頁。
+      </p>
+    </section>
+
+    <!-- 輸入表單 -->
+    <section class="card">
+      <div id="merge-notice" class="merge-notice">
+        此日期已有紀錄：儲存時會<strong>自動合併</strong>開銷明細與總額；營利若留空會保留原金額，有填寫則會累加（按「編輯」可改為覆蓋）。
+      </div>
+
+      <form id="ledger-form" onsubmit="handleSubmit(event)">
+        <div class="grid-2">
+          <div class="field">
+            <label for="record-date">日期</label>
+            <input type="date" id="record-date" required onchange="updateMergeNotice()" />
+          </div>
+          <div class="field">
+            <label for="record-income">今日營利（NT$）</label>
+            <input type="number" id="record-income" min="0" step="1" placeholder="補記開銷可留空" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="record-expense">今日開銷（例：蛋300、蛋餅500）</label>
+          <textarea
+            id="record-expense"
+            placeholder="可用頓號、逗號或換行分隔，例如：蛋300、蛋餅500、瓦斯100"
+            oninput="renderExpensePreview()"
+          ></textarea>
+          <div id="expense-preview" class="parsed-preview"></div>
+        </div>
+
+        <div class="field">
+          <label for="record-note">備註（選填）</label>
+          <input type="text" id="record-note" placeholder="例：下雨提早收攤、補叫蔥" />
+        </div>
+
+        <div class="row-flex" style="margin-bottom: 10px;">
+          <button type="submit" id="submit-btn" class="btn btn-primary">儲存 / 同日合併</button>
+        </div>
+        <div id="edit-mode-bar" style="display:none; text-align:right;">
+          <button type="button" class="btn btn-outline btn-small" onclick="cancelEdit()">取消編輯模式</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 統計總覽 -->
+    <section class="card">
+      <div class="card-title">
+        <span>收支統計總覽</span>
+        <select id="month-filter" style="width:auto; padding:6px 12px; font-size:13px;" onchange="renderAll()">
+        </select>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">累計總收入</div>
+          <div id="total-income" class="stat-value income-color">NT$ 0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">累計總開銷</div>
+          <div id="total-expense" class="stat-value expense-color">NT$ 0</div>
+        </div>
+        <div class="stat-box">
+          <div id="month-income-label" class="stat-label">本月收入</div>
+          <div id="month-income" class="stat-value income-color">NT$ 0</div>
+        </div>
+        <div class="stat-box">
+          <div id="month-expense-label" class="stat-label">本月開銷</div>
+          <div id="month-expense" class="stat-value expense-color">NT$ 0</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="ledger-chart"></canvas>
+      </div>
+    </section>
+
+    <!-- 每日紀錄列表 -->
+    <section class="card">
+      <div class="card-title">
+        <span>每日紀錄列表</span>
+        <span id="record-count" class="badge">0 筆</span>
+      </div>
+      <div id="record-list" class="record-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "scallion_pancake_records_v1";
+    const GAS_URL_KEY = "scallion_gas_url_v1";
+
+    let records = [];
+    let editingDate = null;
+    let chartInstance = null;
+
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatCurrency(num) {
+      return "NT$ " + (Number(num) || 0).toLocaleString("zh-Hant-TW");
+    }
+
+    function parseExpenses(text) {
+      const cleaned = (text || "").trim();
+      if (!cleaned) return { items: [], total: 0 };
+
+      const parts = cleaned
+        .split(/[\n,，、;；]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const items = [];
+      let total = 0;
+
+      for (const part of parts) {
+        const match = part.match(/^(.+?)\s*[:：=]?\s*(\d+(?:\.\d+)?)$/);
+        if (match) {
+          const name = match[1].trim();
+          const amount = Number(match[2]) || 0;
+          items.push({ name, amount });
+          total += amount;
+        } else {
+          items.push({ name: part, amount: 0 });
+        }
+      }
+      return { items, total };
+    }
+
+    function renderExpensePreview() {
+      const text = document.getElementById("record-expense").value;
+      const { items, total } = parseExpenses(text);
+      const wrap = document.getElementById("expense-preview");
+
+      if (!items.length) {
+        wrap.innerHTML = "";
+        return;
+      }
+
+      const chips = items.map(it =>
+        `<span class="chip">${escapeHtml(it.name)} $${it.amount.toLocaleString()}</span>`
+      ).join("");
+      wrap.innerHTML = `${chips} <span class="chip" style="background:#FFF1E6;border-color:#E5B38B;color:#9A4B14;">合計 ${formatCurrency(total)}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        records = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(records)) records = [];
+      } catch {
+        records = [];
+      }
+    }
+
+    function saveRecords() {
+      records.sort((a, b) => b.date.localeCompare(a.date));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function updateMergeNotice() {
+      const dateVal = document.getElementById("record-date").value;
+      const notice = document.getElementById("merge-notice");
+      const exists = records.some(r => r.date === dateVal);
+      notice.style.display = (!editingDate && exists) ? "block" : "none";
+    }
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById("record-date").value;
+      const expenseText = document.getElementById("record-expense").value.trim();
+      const incomeRaw = document.getElementById("record-income").value;
+      const note = document.getElementById("record-note").value.trim();
+
+      if (!date) return;
+
+      const parsed = parseExpenses(expenseText);
+      const inputIncome = incomeRaw === "" ? null : Math.max(0, Number(incomeRaw) || 0);
+      const idx = records.findIndex(r => r.date === date);
+
+      let finalRecord;
+
+      if (editingDate) {
+        finalRecord = {
+          date,
+          expenseText,
+          expenseTotal: parsed.total,
+          income: inputIncome ?? 0,
+          note
+        };
+        if (idx >= 0) records[idx] = finalRecord;
+        else records.push(finalRecord);
+        editingDate = null;
+        document.getElementById("edit-mode-bar").style.display = "none";
+        document.getElementById("submit-btn").textContent = "儲存 / 同日合併";
+      } else if (idx >= 0) {
+        const old = records[idx];
+        const mergedText = [old.expenseText, expenseText].filter(Boolean).join("、");
+        const mergedTotal = parseExpenses(mergedText).total;
+        const mergedIncome = (old.income || 0) + (inputIncome || 0);
+        const mergedNote = note ? [old.note, note].filter(Boolean).join("；") : (old.note || "");
+
+        finalRecord = {
+          date,
+          expenseText: mergedText,
+          expenseTotal: mergedTotal,
+          income: mergedIncome,
+          note: mergedNote
+        };
+        records[idx] = finalRecord;
+      } else {
+        finalRecord = {
+          date,
+          expenseText,
+          expenseTotal: parsed.total,
+          income: inputIncome ?? 0,
+          note
+        };
+        records.push(finalRecord);
+      }
+
+      saveRecords();
+      document.getElementById("record-expense").value = "";
+      document.getElementById("record-income").value = "";
+      document.getElementById("record-note").value = "";
+      renderExpensePreview();
+      renderAll();
+      syncRecordToSheet(finalRecord);
+    }
+
+    function startEdit(date) {
+      const target = records.find(r => r.date === date);
+      if (!target) return;
+      editingDate = date;
+      document.getElementById("record-date").value = target.date;
+      document.getElementById("record-expense").value = target.expenseText || "";
+      document.getElementById("record-income").value = target.income ?? 0;
+      document.getElementById("record-note").value = target.note || "";
+      document.getElementById("submit-btn").textContent = "覆蓋更新此日紀錄";
+      document.getElementById("edit-mode-bar").style.display = "block";
+      document.getElementById("merge-notice").style.display = "none";
+      renderExpensePreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEdit() {
+      editingDate = null;
+      document.getElementById("record-expense").value = "";
+      document.getElementById("record-income").value = "";
+      document.getElementById("record-note").value = "";
+      document.getElementById("submit-btn").textContent = "儲存 / 同日合併";
+      document.getElementById("edit-mode-bar").style.display = "none";
+      renderExpensePreview();
+      updateMergeNotice();
+    }
+
+    function deleteRecord(date) {
+      if (!confirm(`確定要刪除 ${date} 的本機紀錄嗎？`)) return;
+      records = records.filter(r => r.date !== date);
+      saveRecords();
+      renderAll();
+    }
+
+    function clearAllRecords() {
+      if (!confirm("確定要清除全部本機記帳紀錄嗎？此動作無法復原。")) return;
+      records = [];
+      saveRecords();
+      renderAll();
+    }
+
+    function populateMonthFilter() {
+      const select = document.getElementById("month-filter");
+      const currentSelected = select.value;
+      const months = Array.from(new Set(records.map(r => r.date.slice(0, 7)))).sort().reverse();
+      const defaultMonth = getTodayStr().slice(0, 7);
+      if (!months.includes(defaultMonth)) months.unshift(defaultMonth);
+
+      select.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join("");
+      if (currentSelected && months.includes(currentSelected)) {
+        select.value = currentSelected;
+      } else {
+        select.value = defaultMonth;
+      }
+    }
+
+    function renderStatsAndChart() {
+      const selectedMonth = document.getElementById("month-filter").value || getTodayStr().slice(0, 7);
+
+      const totalIncome = records.reduce((sum, r) => sum + (Number(r.income) || 0), 0);
+      const totalExpense = records.reduce((sum, r) => sum + (Number(r.expenseTotal) || 0), 0);
+
+      const monthRecords = records
+        .filter(r => r.date.startsWith(selectedMonth))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const monthIncome = monthRecords.reduce((sum, r) => sum + (Number(r.income) || 0), 0);
+      const monthExpense = monthRecords.reduce((sum, r) => sum + (Number(r.expenseTotal) || 0), 0);
+
+      document.getElementById("total-income").textContent = formatCurrency(totalIncome);
+      document.getElementById("total-expense").textContent = formatCurrency(totalExpense);
+      document.getElementById("month-income-label").textContent = `${selectedMonth} 收入`;
+      document.getElementById("month-expense-label").textContent = `${selectedMonth} 開銷`;
+      document.getElementById("month-income").textContent = formatCurrency(monthIncome);
+      document.getElementById("month-expense").textContent = formatCurrency(monthExpense);
+
+      const ctx = document.getElementById("ledger-chart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: monthRecords.map(r => r.date.slice(5)),
+          datasets: [
+            {
+              label: "收入",
+              data: monthRecords.map(r => Number(r.income) || 0),
+              backgroundColor: "#4E7D4A",
+              borderRadius: 6
+            },
+            {
+              label: "開銷",
+              data: monthRecords.map(r => Number(r.expenseTotal) || 0),
+              backgroundColor: "#C86D2D",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}：${formatCurrency(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function renderList() {
+      const list = document.getElementById("record-list");
+      document.getElementById("record-count").textContent = `${records.length} 筆`;
+
+      if (!records.length) {
+        list.innerHTML = `<p style="color:var(--muted);font-size:14px;margin:0;">目前尚無紀錄，請在上方輸入第一筆帳。</p>`;
+        return;
+      }
+
+      list.innerHTML = records.map(r => `
+        <div class="record-item">
+          <div class="record-top">
+            <span class="record-date">${escapeHtml(r.date)}</span>
+            <div class="record-amounts">
+              <span class="income-color">營利 ${formatCurrency(r.income)}</span>
+              <span class="expense-color">開銷 ${formatCurrency(r.expenseTotal)}</span>
+            </div>
+          </div>
+          <div class="record-detail">明細：${escapeHtml(r.expenseText || "無")}</div>
+          ${r.note ? `<div class="record-note">備註：${escapeHtml(r.note)}</div>` : ""}
+          <div class="record-actions">
+            <button type="button" class="btn btn-outline btn-small" onclick="startEdit('${r.date}')">編輯</button>
+            <button type="button" class="btn btn-danger" onclick="deleteRecord('${r.date}')">刪除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAll() {
+      populateMonthFilter();
+      renderStatsAndChart();
+      renderList();
+      updateMergeNotice();
+    }
+
+    function exportCSV() {
+      const headers = ["日期", "開銷明細", "開銷總額", "今日營利", "備註"];
+      const rows = records
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map(r => [
+          r.date,
+          r.expenseText || "",
+          Number(r.expenseTotal) || 0,
+          Number(r.income) || 0,
+          r.note || ""
+        ]);
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+        .join("\r\n");
+
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `scallion_pancake_ledger_${getTodayStr()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ================= Google Apps Script 同步區 =================
+    function getGasUrl() {
+      return (localStorage.getItem(GAS_URL_KEY) || "").trim();
+    }
+
+    function setGasStatus(type, badgeText, detailText) {
+      const badge = document.getElementById("gas-status-badge");
+      const detail = document.getElementById("gas-status-detail");
+      const styles = {
+        idle:    { bg: "#F1ECE1", color: "#6E5D47" },
+        syncing: { bg: "#FEF3C7", color: "#92400E" },
+        success: { bg: "#E6F4E6", color: "#2F5E2B" },
+        warn:    { bg: "#FFEDD5", color: "#9A3412" },
+        error:   { bg: "#FEE2E2", color: "#991B1B" }
+      };
+      const s = styles[type] || styles.idle;
+      badge.style.background = s.bg;
+      badge.style.color = s.color;
+      badge.textContent = badgeText;
+      if (detailText !== undefined) detail.textContent = detailText;
+    }
+
+    function handleSaveGasUrl() {
+      const input = document.getElementById("gas-url-input");
+      const url = (input.value || "").trim();
+
+      if (!url) {
+        localStorage.removeItem(GAS_URL_KEY);
+        setGasStatus("idle", "尚未設定網址（僅存本機）", "已清除網址，目前資料只會儲存在此裝置瀏覽器。");
+        return;
+      }
+
+      if (!url.startsWith("https://script.google.com/macros/s/") || !url.endsWith("/exec")) {
+        setGasStatus("warn", "網址格式可能不正確", "請確認是 Apps Script 部署後的網址（開頭為 https://script.google.com/macros/s/ 且結尾為 /exec）。");
+        return;
+      }
+
+      localStorage.setItem(GAS_URL_KEY, url);
+      setGasStatus("success", "已設定同步網址", "下次儲存記帳時會自動同步至 Google 試算表。");
+    }
+
+    async function syncRecordToSheet(record) {
+      const url = getGasUrl();
+      if (!url) {
+        setGasStatus("idle", "僅存本機", "未設定 GAS 網址，資料已保留在此裝置。");
+        return;
+      }
+
+      setGasStatus("syncing", "同步中…", `正在傳送 ${record.date} 的資料到試算表`);
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(record)
+        });
+        const timeStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        setGasStatus("success", "已送出同步", `${record.date} 已於 ${timeStr} 送至 Google 試算表（no-cors 模式無法讀取遠端結果）。`);
+      } catch (err) {
+        console.error(err);
+        setGasStatus("error", "同步失敗（已存本機）", "網路或網址連線異常，資料已先存在本機。");
+      }
+    }
+
+    async function handlePullFromSheet() {
+      const url = getGasUrl();
+      if (!url) {
+        setGasStatus("warn", "尚未設定網址", "請先貼上 GAS 網址並按「儲存網址」。");
+        return;
+      }
+
+      setGasStatus("syncing", "讀取中…", "正在從 Google 試算表拉取最新資料");
+      try {
+        const res = await fetch(url, { method: "GET" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json();
+        if (json.status !== "success" || !Array.isArray(json.data)) {
+          throw new Error("格式不符");
+        }
+
+        const map = new Map(records.map(r => [r.date, r]));
+        for (const row of json.data) {
+          if (!row.date) continue;
+          map.set(String(row.date), {
+            date: String(row.date),
+            expenseText: String(row.expenseText || ""),
+            expenseTotal: Number(row.expenseTotal) || 0,
+            income: Number(row.income) || 0,
+            note: String(row.note || "")
+          });
+        }
+        records = Array.from(map.values());
+        saveRecords();
+        renderAll();
+        setGasStatus("success", `讀取成功（共 ${json.data.length} 筆）`, "已將試算表資料合併至本機並更新圖表。");
+      } catch (err) {
+        console.error(err);
+        setGasStatus("error", "讀取失敗", "無法讀取試算表（請確認部署權限是否為「所有人」）。");
+      }
+    }
+
+    // 初始化
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("record-date").value = getTodayStr();
+      loadRecords();
+      renderAll();
+
+      const savedUrl = getGasUrl();
+      if (savedUrl) {
+        document.getElementById("gas-url-input").value = savedUrl;
+        setGasStatus("success", "已連結試算表網址", "儲存記帳時會自動送出同步。");
+      }
+    });
+  </script>
+</body>
+</html>
